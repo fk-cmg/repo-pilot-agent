@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repo-pilot-agent"
+version = "0.12.21"
+description = "A bounded, read-only repository investigation agent"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+repopilot = "repopilot.cli:main"
+repopilot-history = "repopilot.history_cli:main"
+repopilot-eval = "repopilot.eval_cli:main"
+repopilot-rescore = "repopilot.rescore_cli:main"
+
+[tool.setuptools]
+packages = ["repopilot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"

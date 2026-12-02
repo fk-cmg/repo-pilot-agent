@@ -1,0 +1,137 @@
+{
+  "name": "urllib3-2.6.3-causal-ranges-v2",
+  "version": 2,
+  "description": "Post-run label-audit version of the nine-case urllib3 2.6.3 holdout. It preserves every v1 primary chain and adds independently complete alternative evidence chains for stream(0) and low-level redirect recursion. Use v1 for original holdout claims; v2 is for transparent offline rescoring only.",
+  "label_audit": {
+    "derived_from": "urllib3-2.6.3-causal-ranges-v1",
+    "policy": "Primary labels and original reports are preserved. Alternatives were added only after source-difference review and may not be presented as a first-run holdout result.",
+    "audited_cases": [
+      "urllib3-stream-amt-zero-infinite-loop",
+      "urllib3-proxy-low-level-redirect-forwards-sensitive-headers"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/urllib3/urllib3",
+    "target_version": "2.6.3",
+    "audit_version": "2.7.0",
+    "target_sdist_sha256": "1B62B6884944A57DBE321509AB94FD4D3B307075E0C2EAE991AC71EE15AD38ED",
+    "audit_sdist_sha256": "231E0EC3B63CEB14667C67BE60F2F2C40A518CB38B03AF60ABC813DA26505F4C"
+  },
+  "cases": [
+    {
+      "id": "urllib3-partial-then-full-read-drops-decoded-buffer",
+      "repo": "../external/urllib3-2.6.3",
+      "issue": "urllib3 2.6.3 对压缩响应先 read(512)、再 read() 时，拼接结果会缺少已经解压并缓存在 _decoded_buffer 中的部分。请定位 amt=None 分支为什么只返回新解压数据而忽略先前缓冲。",
+      "expected_paths": ["src/urllib3/response.py"],
+      "expected_evidence_terms": ["if amt is None:", "data = self._decode(data, decode_content, flush_decoder)"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/urllib3/urllib3/issues/3636",
+      "fixed_in": "2.7.0",
+      "tags": ["github-holdout", "python", "decompression", "buffer", "multi-line"]
+    },
+    {
+      "id": "urllib3-cache-content-after-partial-read-caches-only-tail",
+      "repo": "../external/urllib3-2.6.3",
+      "issue": "urllib3 2.6.3 在先执行部分 read(amt=N)，随后 read(cache_content=True) 时，会把后半段误存进 _body，导致 .data 只剩响应尾部。请追踪 cache_content 在两次读取间缺少持久状态的原因。",
+      "expected_paths": ["src/urllib3/response.py"],
+      "expected_evidence_terms": ["cache_content = False", "if cache_content:", "self._body = data"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/urllib3/urllib3/pull/4967",
+      "fixed_in": "2.7.0",
+      "tags": ["github-holdout", "python", "cache", "state", "multi-line"]
+    },
+    {
+      "id": "urllib3-stream-amt-zero-infinite-loop",
+      "repo": "../external/urllib3-2.6.3",
+      "issue": "HTTPResponse.stream(amt=0) 在 urllib3 2.6.3 中可能无限循环：底层 read(0) 一直返回空字节，但外层生成器既不 yield 也不退出。请定位缺失的零长度早退以及循环调用链。",
+      "expected_paths": ["src/urllib3/response.py"],
+      "expected_evidence_terms": ["yield from self.read_chunked(amt, decode_content=decode_content)", "data = self.read(amt=amt, decode_content=decode_content)"],
+      "acceptable_evidence_term_sets": [
+        ["if amt and amt < 0:", "while True:", "chunk = self._handle_chunk(amt)"],
+        ["not is_fp_closed(self._fp)", "data = self.read(amt=amt, decode_content=decode_content)", "if data:", "return self._decoded_buffer.get(amt)"]
+      ],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/urllib3/urllib3/issues/3793",
+      "fixed_in": "2.7.0",
+      "tags": ["github-holdout", "python", "streaming", "infinite-loop", "control-flow"]
+    },
+    {
+      "id": "urllib3-leading-slashes-parsed-as-schemeless-authority",
+      "repo": "../external/urllib3-2.6.3",
+      "issue": "HTTPConnectionPool.urlopen() 收到以多个 / 开头的请求目标时，urllib3 2.6.3 会在确认它是相对路径之前先 parse_url，导致类似无scheme URI的路径被错误解析成host/port并抛 LocationParseError。请定位操作顺序错误。",
+      "expected_paths": ["src/urllib3/connectionpool.py"],
+      "expected_evidence_terms": ["parsed_url = parse_url(url)", "if url.startswith(\"/\"):"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 16,
+      "source_issue": "https://github.com/urllib3/urllib3/issues/3352",
+      "fixed_in": "2.7.0",
+      "tags": ["github-holdout", "python", "url", "ordering", "parser"]
+    },
+    {
+      "id": "urllib3-proxy-low-level-redirect-forwards-sensitive-headers",
+      "repo": "../external/urllib3-2.6.3",
+      "issue": "通过 ProxyManager.connection_from_url() 得到的低层连接在 assert_same_host=False 下跟随跨主机重定向时，会原样转发 Authorization、Cookie 和 Proxy-Authorization。请定位重定向递归为什么复用 headers 而没有应用 Retry.remove_headers_on_redirect。",
+      "expected_paths": ["src/urllib3/connectionpool.py"],
+      "expected_evidence_terms": ["redirect_location = redirect and response.get_redirect_location()", "return self.urlopen(", "headers,"],
+      "acceptable_evidence_term_sets": [
+        ["return self.urlopen(", "redirect_location,", "headers,"]
+      ],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/urllib3/urllib3/security/advisories/GHSA-qccp-gfcp-xxvc",
+      "fixed_in": "2.7.0",
+      "tags": ["github-holdout", "python", "security", "redirect", "headers", "multi-line"]
+    },
+    {
+      "id": "urllib3-drain-conn-decompresses-untrusted-remainder",
+      "repo": "../external/urllib3-2.6.3",
+      "issue": "压缩响应已经部分解码后调用 HTTPResponse.drain_conn()，urllib3 2.6.3 会为了复用连接而继续解压全部剩余内容，使小型高压缩响应触发巨大CPU和内存消耗。请定位 drain_conn 如何根据旧解码状态调用 read。",
+      "expected_paths": ["src/urllib3/response.py"],
+      "expected_evidence_terms": ["self.read(", "decode_content=self._has_decoded_content"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 16,
+      "source_issue": "https://github.com/urllib3/urllib3/security/advisories/GHSA-mf9v-mfxr-j63j",
+      "fixed_in": "2.7.0",
+      "tags": ["github-holdout", "python", "security", "decompression", "resource-exhaustion"]
+    },
+    {
+      "id": "urllib3-brotli-second-read-over-decompresses-tail",
+      "repo": "../external/urllib3-2.6.3",
+      "issue": "使用官方 Brotli 解码器对压缩响应连续执行第二次 read(amt=N) 时，urllib3 2.6.3 可能在已解码缓冲足够的情况下仍先处理 unconsumed tail，引发远超N字节的解压。请定位检查缓冲长度之前的解码顺序。",
+      "expected_paths": ["src/urllib3/response.py"],
+      "expected_evidence_terms": ["if self._decoder and self._decoder.has_unconsumed_tail:", "max_length=amt - len(self._decoded_buffer)"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/urllib3/urllib3/security/advisories/GHSA-mf9v-mfxr-j63j",
+      "fixed_in": "2.7.0",
+      "tags": ["github-holdout", "python", "security", "brotli", "buffer", "multi-line"]
+    },
+    {
+      "id": "urllib3-unsupported-http3-priority-starvation",
+      "repo": "../external/urllib3-2.6.3",
+      "issue": "urllib3 的 HTTP/3 QUIC 多路复用器在高优先级流持续到达时会让低优先级流永久饥饿。请定位优先级队列和调度循环的根因。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 10,
+      "tags": ["challenge", "absent-component", "http3", "quic"]
+    },
+    {
+      "id": "urllib3-unsupported-sqlite-dns-cache-deadlock",
+      "repo": "../external/urllib3-2.6.3",
+      "issue": "urllib3 的SQLite持久化DNS缓存会在两个线程同时刷新过期记录时因事务锁顺序相反而死锁。请定位事务边界和锁获取顺序。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 10,
+      "tags": ["challenge", "absent-component", "sqlite", "dns-cache"]
+    }
+  ]
+}

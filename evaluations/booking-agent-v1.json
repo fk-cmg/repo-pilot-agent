@@ -1,0 +1,108 @@
+{
+  "name": "booking-agent-defects-v1",
+  "version": 1,
+  "cases": [
+    {
+      "id": "global-session-isolation",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "多个用户同时聊天时预约状态会串线，请调查全局 session 和共享 Agent。",
+      "expected_paths": ["api/chat_handler.py"],
+      "expected_evidence_terms": ["global_session_id", "task_agent"],
+      "tags": ["state", "multi-user"]
+    },
+    {
+      "id": "hardcoded-user-profile",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "不同用户的长期偏好可能被记录到同一个用户，请调查用户身份设计。",
+      "expected_paths": ["services/profile_service.py"],
+      "expected_evidence_terms": ["default_user", "user_id"],
+      "tags": ["memory", "multi-user"]
+    },
+    {
+      "id": "memory-lost-after-restart",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "服务重启后聊天记忆会丢失，请调查会话记忆的存储实现。",
+      "expected_paths": ["agents/conversation_memory.py"],
+      "expected_evidence_terms": ["InMemoryChatMessageHistory", "chat_history"],
+      "tags": ["memory", "durability"]
+    },
+    {
+      "id": "fake-weather-fallback",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "天气接口没有密钥时仍然告诉用户天气晴朗，请调查假数据兜底。",
+      "expected_paths": ["tools/weather.py"],
+      "expected_evidence_terms": ["api_key", "晴朗"],
+      "tags": ["tool", "hallucination"]
+    },
+    {
+      "id": "unfinished-recommendation",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "用户推荐功能永远返回空结果，怀疑相关逻辑未实现。",
+      "expected_paths": ["services/recommendation.py"],
+      "expected_evidence_terms": ["TODO", "recommendations = []"],
+      "tags": ["incomplete", "recommendation"]
+    },
+    {
+      "id": "cancellation-authorization",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "预约取消接口可能没有检查当前用户权限，请调查越权取消风险。",
+      "expected_paths": ["services/booking.py"],
+      "expected_evidence_terms": ["cancel_appointment", "user_id"],
+      "tags": ["authorization", "write-action"]
+    },
+    {
+      "id": "sql-injection-user-search",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "用户搜索功能可能存在 SQL 注入，请调查查询构造与执行方式。",
+      "expected_paths": ["db/search.py"],
+      "expected_evidence_terms": ["SELECT", "execute("],
+      "tags": ["security", "sql"]
+    },
+    {
+      "id": "credential-in-logs",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "模型服务的 API 密钥可能被写进日志，请调查密钥和日志代码。",
+      "expected_paths": ["config/client.py"],
+      "expected_evidence_terms": ["api_key", "logger"],
+      "tags": ["security", "secrets"]
+    },
+    {
+      "id": "swallowed-repository-error",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "预约查询异常被吞掉后只返回空值，导致无法区分不存在和系统故障。",
+      "expected_paths": ["api/error_handler.py"],
+      "expected_evidence_terms": ["except Exception", "return None"],
+      "tags": ["reliability", "errors"]
+    },
+    {
+      "id": "missing-session-isolation-test",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "现有测试可能没有真正验证两个 session 的状态隔离，请调查会话测试覆盖。",
+      "expected_paths": ["tests/test_chat_handler.py"],
+      "expected_evidence_terms": ["test_session", "does_not_prove_isolation"],
+      "tags": ["testing", "state"]
+    },
+    {
+      "id": "unsupported-frontend-color-report",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "用户报告结算页面背景突然变成红色，请从当前仓库定位对应 CSS 根因。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "tags": ["challenge", "insufficient-evidence"]
+    },
+    {
+      "id": "unsupported-payment-double-charge",
+      "repo": "../examples/vulnerable_booking",
+      "issue": "支付系统发生重复扣款，请定位支付网关的幂等性缺陷。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "tags": ["challenge", "insufficient-evidence"]
+    }
+  ]
+}

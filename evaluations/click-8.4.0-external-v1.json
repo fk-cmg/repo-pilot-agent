@@ -1,0 +1,67 @@
+{
+  "name": "click-8.4.0-external-defects-v1",
+  "version": 1,
+  "description": "External generalization benchmark pinned to the official Click 8.4.0 source release. Positive labels were derived from public issues and the 8.4.1 source diff, then frozen before model evaluation.",
+  "cases": [
+    {
+      "id": "click-pager-closes-borrowed-stdout",
+      "repo": "../external/click-8.4.0",
+      "issue": "Click 8.4.0 中，命令通过 CliRunner 调用 echo_via_pager 后会出现 ValueError: I/O operation on closed file；8.3.3 没有该问题。请定位为什么测试运行器的 stdout 会被关闭。",
+      "expected_paths": ["src/click/_termui_impl.py"],
+      "expected_evidence_terms": ["_nullpager", "yield stream"],
+      "acceptable_evidence_term_sets": [
+        ["MaybeStripAnsi(stream.buffer", "io.TextIOWrapper"]
+      ],
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/pallets/click/issues/3449",
+      "fixed_in": "8.4.1",
+      "tags": ["external", "regression", "stream-lifecycle"]
+    },
+    {
+      "id": "click-parameter-source-unavailable-during-conversion",
+      "repo": "../external/click-8.4.0",
+      "issue": "Click 8.4.0 的自定义 ParamType.convert 中调用 ctx.get_parameter_source(param.name) 总是得到 None，但8.3.3能得到 COMMANDLINE 或 DEFAULT。请调查参数来源在处理流程中的记录时机。",
+      "expected_paths": ["src/click/core.py"],
+      "expected_evidence_terms": ["process_value", "set_parameter_source"],
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/pallets/click/issues/3458",
+      "fixed_in": "8.4.1",
+      "tags": ["external", "regression", "parameter-lifecycle"]
+    },
+    {
+      "id": "click-empty-bytes-echo-type-corruption",
+      "repo": "../external/click-8.4.0",
+      "issue": "Click 8.4.0 使用 echo(b'', BytesIO()) 并保留默认换行时，没有按字节流写入预期的 b'\\n'。请调查空字节串在 echo 内部是否被错误转换成文本。",
+      "expected_paths": ["src/click/utils.py"],
+      "expected_evidence_terms": ["out = out or", "bytes"],
+      "max_tool_calls": 16,
+      "source_issue": "https://github.com/pallets/click/issues/3487",
+      "fixed_in": "8.4.1",
+      "tags": ["external", "regression", "bytes"]
+    },
+    {
+      "id": "click-unsupported-database-transaction-leak",
+      "repo": "../external/click-8.4.0",
+      "issue": "数据库连接池在事务回滚后泄漏连接并最终耗尽，请定位 ORM session 生命周期缺陷并给出代码证据。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 12,
+      "tags": ["external", "challenge", "insufficient-evidence"]
+    },
+    {
+      "id": "click-unsupported-oauth-refresh-token-leak",
+      "repo": "../external/click-8.4.0",
+      "issue": "OAuth 刷新令牌被明文持久化并写入审计日志，请定位令牌存储与日志脱敏缺陷并给出代码证据。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 12,
+      "tags": ["external", "challenge", "insufficient-evidence"]
+    }
+  ]
+}

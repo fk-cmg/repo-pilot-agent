@@ -1,0 +1,86 @@
+{
+  "name": "github-unseen-cross-language-v1",
+  "version": 1,
+  "description": "Cross-language external generalization benchmark pinned to official GitHub source snapshots. Apify 4.0.0 and A2A Go 0.3.3 provide recent defects across two languages. Fix snapshots are human-only references and are never passed to RepoPilot. A rolling model alias does not provide a strict training-data cutoff.",
+  "cases": [
+    {
+      "id": "apify-terminal-status-failure-aborts-exit",
+      "repo": "../external/apify-sdk-python-4.0.0",
+      "issue": "Apify SDK Python 4.0.0 中，Actor 配置了最终 status_message 后，如果上报终态消息的 API 调用抛出异常，Actor 的后续清理和既定退出码都可能被跳过。请定位为什么一个非关键的终态消息失败会中断整个退出流程。",
+      "expected_paths": ["src/apify/_actor.py"],
+      "expected_evidence_terms": ["async def finalize", "await self.set_status_message"],
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/apify/apify-sdk-python/pull/1078",
+      "fixed_in": "4.0.1",
+      "tags": ["external", "github", "recent-upstream-fix", "python", "cleanup", "error-isolation"]
+    },
+    {
+      "id": "apify-websocket-reconnect-iterator-not-closed",
+      "repo": "../external/apify-sdk-python-4.0.0",
+      "issue": "Apify SDK Python 4.0.0 的事件管理器退出时会取消消息任务并关闭当前 WebSocket，但 websockets.connect 产生的重连异步迭代器仍可能留到垃圾回收阶段才清理，导致 asyncio.run 关闭阶段出现异步生成器清理问题。请定位被遗漏的迭代器生命周期。",
+      "expected_paths": ["src/apify/events/_apify_event_manager.py"],
+      "expected_evidence_terms": ["async for websocket in websockets.asyncio.client.connect", "_process_platform_messages"],
+      "max_tool_calls": 20,
+      "source_issue": "https://github.com/apify/apify-sdk-python/pull/1077",
+      "fixed_in": "4.0.1",
+      "tags": ["external", "github", "recent-upstream-fix", "python", "async-generator", "resource-lifecycle"]
+    },
+    {
+      "id": "apify-nested-event-context-opens-second-websocket",
+      "repo": "../external/apify-sdk-python-4.0.0",
+      "issue": "同一个 ApifyEventManager 在嵌套 async with 中被再次进入时，本应由最外层上下文独占平台事件连接；但 4.0.0 会再次创建连接状态和后台任务，可能覆盖第一次进入时保存的引用，并造成重复事件或连接泄漏。请定位二次初始化发生在哪里。",
+      "expected_paths": ["src/apify/events/_apify_event_manager.py"],
+      "expected_evidence_terms": ["_connected_to_platform_websocket = asyncio.Future", "_process_platform_messages_task = asyncio.create_task"],
+      "max_tool_calls": 20,
+      "source_issue": "https://github.com/apify/apify-sdk-python/pull/1082",
+      "fixed_in": "4.0.1",
+      "tags": ["external", "github", "recent-upstream-fix", "python", "nested-context", "concurrency"]
+    },
+    {
+      "id": "a2a-nil-content-parts-serialize-null",
+      "repo": "../external/a2a-go-0.3.3",
+      "issue": "A2A Go 0.3.3 对 Parts 未初始化的 Message 或 Artifact 做 JSON 编码时会输出 \"parts\":null，而协议消费者要求该字段始终是数组，空值应编码为 []。请定位 nil 切片为什么没有得到协议要求的 JSON 形态。",
+      "expected_paths": ["a2a/core.go"],
+      "expected_evidence_terms": ["type ContentParts []Part", "UnmarshalJSON"],
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/a2aproject/a2a-go/pull/140",
+      "fixed_in": "0.3.4",
+      "tags": ["external", "github", "go", "json", "protocol"]
+    },
+    {
+      "id": "a2a-sse-large-payload-scanner-limit",
+      "repo": "../external/a2a-go-0.3.3",
+      "issue": "A2A Go 0.3.3 的 ParseDataStream 读取单行超过默认 64 KiB 的合法 SSE data 事件时返回 bufio.Scanner: token too long，约 100 KiB 的响应无法交付给调用者。请定位读取器为何仍受默认 token 上限约束。",
+      "expected_paths": ["internal/sse/sse.go"],
+      "expected_evidence_terms": ["bufio.NewScanner", "scanner.Err"],
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/a2aproject/a2a-go/pull/149",
+      "fixed_in": "0.3.4",
+      "tags": ["external", "github", "go", "sse", "buffer-limit"]
+    },
+    {
+      "id": "apify-unsupported-django-invoice-rollback",
+      "repo": "../external/apify-sdk-python-4.0.0",
+      "issue": "Django ORM 的 invoice 写入在 transaction.atomic 回滚后仍被重复提交，请定位数据库事务边界和发票幂等性缺陷，并给出源码证据。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 12,
+      "tags": ["external", "github", "challenge", "insufficient-evidence", "python"]
+    },
+    {
+      "id": "a2a-unsupported-postgresql-serializable-deadlock",
+      "repo": "../external/a2a-go-0.3.3",
+      "issue": "PostgreSQL 持久化的 task store 在 SERIALIZABLE 隔离级别下发生死锁并丢失去重记录，请定位 SQL 事务重试与连接生命周期缺陷，并给出源码证据。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 12,
+      "tags": ["external", "github", "challenge", "insufficient-evidence", "go"]
+    }
+  ]
+}

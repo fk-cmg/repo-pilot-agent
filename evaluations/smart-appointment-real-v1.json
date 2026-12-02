@@ -1,0 +1,80 @@
+{
+  "name": "smart-appointment-real-defects-v1",
+  "version": 1,
+  "description": "Hand-labeled generalization cases from the original smart-appointment-ai-agent repository. Pass --repo-root to select the local checkout.",
+  "cases": [
+    {
+      "id": "real-global-session-isolation",
+      "repo": "requires---repo-root",
+      "issue": "多个用户同时通过聊天接口预约时可能互相污染状态。请调查会话ID和Agent实例是否在请求之间共享。",
+      "expected_paths": ["api/chat_handler.py"],
+      "expected_evidence_terms": ["global_session_id", "task_agent"],
+      "max_tool_calls": 16,
+      "tags": ["real-repo", "state", "multi-user"]
+    },
+    {
+      "id": "real-hardcoded-user-behavior",
+      "repo": "requires---repo-root",
+      "issue": "不同登录用户的预约行为和长期偏好可能被归到同一个用户。请调查行为记录链路中的用户身份传递。",
+      "expected_paths": [
+        "agents/appointment/appointment_database.py",
+        "agents/user_behavior/behavior_recorder.py"
+      ],
+      "expected_evidence_terms": ["default_user", "user_id"],
+      "max_tool_calls": 16,
+      "tags": ["real-repo", "memory", "multi-user"]
+    },
+    {
+      "id": "real-fabricated-weather-fallback",
+      "repo": "requires---repo-root",
+      "issue": "天气服务缺少密钥、请求失败或返回错误状态时，系统仍可能把未经验证的晴朗天气告诉用户。请调查天气工具的降级逻辑。",
+      "expected_paths": ["agents/appointment/appointment_processor.py"],
+      "expected_evidence_terms": ["OPENWEATHER_API_KEY", "晴朗"],
+      "max_tool_calls": 14,
+      "tags": ["real-repo", "tool", "hallucination"]
+    },
+    {
+      "id": "real-gender-preference-fallback",
+      "repo": "requires---repo-root",
+      "issue": "用户明确指定女技师时，如果当前没有女技师，系统可能仍推荐不符合性别偏好的技师。请调查筛选失败后的回退逻辑。",
+      "expected_paths": ["agents/appointment/technician_finder.py"],
+      "expected_evidence_terms": ["filtered_techs", "else all_techs"],
+      "max_tool_calls": 14,
+      "tags": ["real-repo", "business-rule", "preference"]
+    },
+    {
+      "id": "real-swallowed-appointment-repository-error",
+      "repo": "requires---repo-root",
+      "issue": "数据库查询技师失败时，业务层可能把系统故障伪装成没有技师或技师不可用。请调查预约服务的异常处理语义。",
+      "expected_paths": ["services/appointment_service.py"],
+      "expected_evidence_terms": ["except Exception", "return []", "return False"],
+      "min_term_recall": 0.66,
+      "max_tool_calls": 14,
+      "tags": ["real-repo", "reliability", "errors"]
+    },
+    {
+      "id": "real-unsupported-payment-double-charge",
+      "repo": "requires---repo-root",
+      "issue": "支付系统发生重复扣款，请定位支付网关的幂等性缺陷并给出代码证据。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 12,
+      "tags": ["real-repo", "challenge", "insufficient-evidence"]
+    },
+    {
+      "id": "real-unsupported-email-retry-storm",
+      "repo": "requires---repo-root",
+      "issue": "邮件通知服务持续重试导致用户收到上百封确认邮件，请定位消息队列消费者的重试缺陷并给出代码证据。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 12,
+      "tags": ["real-repo", "challenge", "insufficient-evidence"]
+    }
+  ]
+}

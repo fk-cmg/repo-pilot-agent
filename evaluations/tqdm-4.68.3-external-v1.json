@@ -1,0 +1,54 @@
+{
+  "name": "tqdm-4.68.3-external-defects-v1",
+  "version": 3,
+  "description": "External benchmark pinned to the official tqdm 4.68.3 source distribution. Positive labels were audited against public issues and the 4.68.4 source diff before any model run. Version 2 added an independently source-audited FormatReplace mechanism chain. Version 3 adds the distinct return-and-trim chain quoted by upstream issue 1658 itself; all earlier chains remain frozen. The 4.68.4 snapshot is human-only and must never be passed to RepoPilot.",
+  "cases": [
+    {
+      "id": "tqdm-write-stdout-none",
+      "repo": "../external/tqdm-4.68.3",
+      "issue": "tqdm 4.68.3 在 pythonw 或嵌入式宿主中可能出现 sys.stdout 为 None。此时调用 tqdm.write('message') 会抛出 AttributeError，而不是安全地跳过输出。请定位缺少的空流处理并给出源码证据。",
+      "expected_paths": ["tqdm/std.py"],
+      "expected_evidence_terms": [
+        "fp = file if file is not None else sys.stdout",
+        "fp.write(s)"
+      ],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 14,
+      "source_issue": "https://github.com/tqdm/tqdm/issues/1654",
+      "fixed_in": "4.68.4",
+      "tags": ["external", "python", "null-stream", "resource-lifecycle"]
+    },
+    {
+      "id": "tqdm-format-meter-no-bar-ignores-ncols",
+      "repo": "../external/tqdm-4.68.3",
+      "issue": "tqdm 4.68.3 的 format_meter 在 bar_format='{desc}'、描述很长且设置 ncols 时，返回字符串仍超过 ncols；包含 {bar} 的格式却能正确裁剪。请定位无 {bar} 分支为什么绕过宽度裁剪。",
+      "expected_paths": ["tqdm/std.py"],
+      "expected_evidence_terms": [
+        "if not full_bar.format_called",
+        "return nobar"
+      ],
+      "acceptable_evidence_term_sets": [
+        ["FormatReplace", "return nobar", "disp_trim"],
+        ["no `{bar}`; nothing else to do", "return nobar", "disp_trim"]
+      ],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 14,
+      "source_issue": "https://github.com/tqdm/tqdm/issues/1658",
+      "fixed_in": "4.68.4",
+      "label_revision": "v3: v2 added the source-audited FormatReplace mechanism chain. A later report cited return nobar with the exact no-{bar} source comment plus disp_trim but omitted the internal class name. Upstream issue 1658 itself establishes this distinct chain by quoting those same return and trim lines, and the 4.68.4 diff changes return nobar to disp_trim(nobar, ncols). The original and v2 chains remain unchanged.",
+      "tags": ["external", "python", "formatting", "early-return"]
+    },
+    {
+      "id": "tqdm-unsupported-sqlite-progress-history-deadlock",
+      "repo": "../external/tqdm-4.68.3",
+      "issue": "tqdm 的SQLite进度历史存储在多个进程同时提交时发生事务死锁并丢失更新。请定位连接池和事务边界缺陷并给出源码证据。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 10,
+      "tags": ["external", "challenge", "insufficient-evidence"]
+    }
+  ]
+}

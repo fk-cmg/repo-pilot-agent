@@ -1,0 +1,137 @@
+{
+  "name": "werkzeug-3.1.4-github-holdout-v1",
+  "version": 1,
+  "description": "Ten-case holdout pinned to the official Werkzeug 3.1.4 source distribution: eight real defects independently frozen from Pallets GitHub issues or merged pull requests and audited against 3.1.7, plus two repository-absent challenges. The fixed snapshot is human-only and must never be passed to RepoPilot.",
+  "source": {
+    "repository": "https://github.com/pallets/werkzeug",
+    "target_version": "3.1.4",
+    "audit_version": "3.1.7",
+    "target_sdist_sha256": "CD3CD98B1B92DC3B7B3995038826C68097DCB16F9BAA63ABE35F20EAFEB9FE5E",
+    "audit_sdist_sha256": "FB8C01FE6AB13B9B7CDB46892B99B1D66754E1D7AB8E542E865EC13F526B5351"
+  },
+  "cases": [
+    {
+      "id": "werkzeug-multipart-crlf-one-byte-truncation",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "Werkzeug 3.1.4 在解析分块 multipart/form-data 上传时，当 CR/LF 恰好落在块边界附近，某个文件分片会被静默截断 1 字节。请定位边界缓冲逻辑为什么会删除有效字节并给出源码证据。",
+      "expected_paths": ["src/werkzeug/sansio/multipart.py"],
+      "expected_evidence_terms": ["data_end -= 1", "del_index -= 1"],
+      "acceptable_evidence_term_sets": [
+        ["def last_newline", "return min(last_nl, last_cr)"]
+      ],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/pallets/werkzeug/issues/3077",
+      "fixed_in": "3.1.5",
+      "tags": ["github-holdout", "python", "multipart", "boundary", "data-integrity"]
+    },
+    {
+      "id": "werkzeug-debug-pin-security-false-attribute-error",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "Werkzeug 3.1.4 使用 DebuggedApplication(..., pin_security=False) 初始化时会抛出 _pin 属性不存在的 AttributeError。请定位 setter 与延迟生成逻辑的状态错误。",
+      "expected_paths": ["src/werkzeug/debug/__init__.py"],
+      "expected_evidence_terms": ["self.pin = None", "del self._pin"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 16,
+      "source_issue": "https://github.com/pallets/werkzeug/issues/3075",
+      "fixed_in": "3.1.5",
+      "tags": ["github-holdout", "python", "debugger", "state", "attribute-error"]
+    },
+    {
+      "id": "werkzeug-accept-ranges-header-only-on-range-request",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "Response.make_conditional(..., accept_ranges=True) 处理普通非 Range 请求时没有返回 Accept-Ranges 头，只在客户端已经发起 Range 请求后才设置，无法提前广告能力。请定位过早返回与过晚写头的控制流。",
+      "expected_paths": ["src/werkzeug/wrappers/response.py"],
+      "expected_evidence_terms": ["not self._is_range_request_processable(environ)", "self.headers[\"Accept-Ranges\"] = accept_ranges"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/pallets/werkzeug/issues/3108",
+      "fixed_in": "3.1.6",
+      "tags": ["github-holdout", "python", "http", "range", "early-return"]
+    },
+    {
+      "id": "werkzeug-merge-slashes-non-greedy-quantifier",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "Werkzeug 开启 merge_slashes 后，三个或更多连续斜杠不能一次完全合并，导致规则编译与实际匹配都留下多余斜杠。请找出正则量词问题及两个受影响的路径。",
+      "expected_paths": ["src/werkzeug/routing/rules.py", "src/werkzeug/routing/matcher.py"],
+      "expected_evidence_terms": ["re.sub(\"/{2,}?\", \"/\""],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/pallets/werkzeug/issues/3121",
+      "fixed_in": "3.1.7",
+      "tags": ["github-holdout", "python", "routing", "regex", "cross-file"]
+    },
+    {
+      "id": "werkzeug-www-authenticate-empty-parameters-trailing-space",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "WWWAuthenticate 没有 token 且 parameters 为空时，to_header() 生成的 scheme 后会多一个尾随空格。请定位空参数分支缺失以及空字符串被拼接的位置。",
+      "expected_paths": ["src/werkzeug/datastructures/auth.py"],
+      "expected_evidence_terms": ["if self.token is not None", "return f\"{self.type.title()} {dump_header(self.parameters)}\""],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 16,
+      "source_issue": "https://github.com/pallets/werkzeug/issues/3127",
+      "fixed_in": "3.1.7",
+      "tags": ["github-holdout", "python", "http-auth", "serialization", "empty-state"]
+    },
+    {
+      "id": "werkzeug-parse-list-header-unclosed-quote",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "parse_list_header 对未闭合引号、部分引用项和空项的处理不符合 RFC 9110：未闭合引号会吞掉后续内容，空项也会被保留。请定位过度依赖标准库简化解析的实现。",
+      "expected_paths": ["src/werkzeug/http.py"],
+      "expected_evidence_terms": ["parse_http_list as _parse_list_header", "for item in _parse_list_header(value)"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/pallets/werkzeug/pull/3128",
+      "fixed_in": "3.1.7",
+      "tags": ["github-holdout", "python", "http", "parser", "quoted-string"]
+    },
+    {
+      "id": "werkzeug-transfer-encoding-list-misses-chunked",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "HTTP Transfer-Encoding 头是 'gzip, chunked' 这样的编码集合时，Werkzeug 仍使用 Content-Length，而不是把请求视为 chunked 流。请定位把集合头误当单值做全等比较的逻辑。",
+      "expected_paths": ["src/werkzeug/sansio/utils.py"],
+      "expected_evidence_terms": ["http_transfer_encoding == \"chunked\"", "http_content_length is None"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 16,
+      "source_issue": "https://github.com/pallets/werkzeug/pull/3134",
+      "fixed_in": "3.1.7",
+      "tags": ["github-holdout", "python", "http", "transfer-encoding", "set-parsing"]
+    },
+    {
+      "id": "werkzeug-safe-join-nested-windows-device-name",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "Windows 上 safe_join(base, 'uploads/NUL.txt') 之类多段路径可能通过特殊设备名检查，因为实现只对整个路径做文件名判定。请定位缺少逐路径段检查的代码。",
+      "expected_paths": ["src/werkzeug/security.py"],
+      "expected_evidence_terms": ["_windows_device_files", "os.path.splitext(filename)[0].upper()"],
+      "min_term_recall": 1.0,
+      "max_tool_calls": 18,
+      "source_issue": "https://github.com/advisories/GHSA-29vq-49wr-vm6x",
+      "fixed_in": "3.1.6",
+      "tags": ["github-holdout", "python", "windows", "path-security", "segment-validation"]
+    },
+    {
+      "id": "werkzeug-unsupported-websocket-room-registry-race",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "Werkzeug 的 WebSocket 房间注册表在用户并发加入和离开时发生迭代器失效，导致广播遗漏。请定位房间状态锁和广播遍历缺陷并给出证据。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 10,
+      "tags": ["github-holdout", "challenge", "websocket", "insufficient-evidence"]
+    },
+    {
+      "id": "werkzeug-unsupported-celery-retry-idempotency",
+      "repo": "../external/werkzeug-3.1.4",
+      "issue": "Werkzeug 的 Celery 后台邮件任务在 worker 重启后重复执行，因为 Redis 幂等键在 ack 之前被删除。请定位任务重试和幂等性缺陷。",
+      "expected_paths": [],
+      "expected_evidence_terms": [],
+      "expected_outcome": "insufficient_evidence",
+      "max_evidence": 0,
+      "max_confidence": 0.35,
+      "max_tool_calls": 10,
+      "tags": ["github-holdout", "challenge", "celery", "insufficient-evidence"]
+    }
+  ]
+}
